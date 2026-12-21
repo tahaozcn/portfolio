@@ -1,5 +1,4 @@
 // Sitedeki tüm metinler burada. Yeni proje eklemek için projects listesine bir satır ekle.
-// TODO(Taha): e-posta linkini doldur.
 
 export const profile = {
   name: 'Taha Özcan',
@@ -24,71 +23,63 @@ export const projects = [
     id: 'calorieto',
     title: 'CalorieTo',
     kind: 'App',
-    text: 'AI-assisted calorie tracking app. Expo / React Native client in TypeScript on Supabase, with PostgreSQL and Row Level Security. GitHub Actions runs tests and security checks on every push and deploys database changes automatically.',
+    text: 'A calorie tracking app I built for myself. It logs a meal from one photo: the AI only names the foods and grams, and the calories come from a database. GitHub Actions runs the tests on every push.',
     tags: ['React Native', 'TypeScript', 'Supabase', 'GitHub Actions'],
     href: 'https://calorieto.vercel.app',
     hrefLabel: 'live',
-    screen: ['$ gh run watch', '✓ tests      passed', '✓ security   passed', '→ db migrated'],
   },
   {
     id: 'categorizer',
     title: 'AI Product Categorizer',
     kind: 'AI',
-    text: 'An e-commerce platform that sorts products into categories from a single photo and writes the product description. CLIP handles the classification, Gemini Vision writes the text. React front end, Flask API.',
+    text: 'My graduation project. Take a photo of something you want to sell: CLIP picks the category and Gemini Vision writes the description. React front end, Flask back end.',
     tags: ['React', 'Flask', 'CLIP', 'Gemini Vision'],
     href: 'https://github.com/tahaozcn/ai-product-categorizer',
     hrefLabel: 'code',
-    screen: ['$ classify shoe.jpg', 'category  sneakers', 'conf      0.94', '→ description ready'],
   },
   {
     id: 'rag',
     title: 'RAG Document QA',
     kind: 'AI',
-    text: 'Upload a PDF and ask it anything. The text is split, embedded and searched with FAISS, and answers come from the matching parts of the document.',
+    text: 'Built while learning how RAG systems work. You upload a PDF and ask questions about it. The text is split, embedded and searched with FAISS, and the answer comes from the matching parts.',
     tags: ['Python', 'LangChain', 'FAISS', 'Streamlit'],
     href: 'https://github.com/tahaozcn/rag-document-qa',
     hrefLabel: 'code',
-    screen: ['$ ask "notice period?"', 'chunks    4 found', '→ "30 days, p.12"', ''],
   },
   {
     id: 'lab',
-    title: 'Linux & Cloud Lab',
+    title: 'Linux & Networking Lab',
     kind: 'Infra',
-    text: 'My own lab on Ubuntu virtual machines: users, permissions, systemd services and an nginx web server. Every session is documented in Git. Next up: networking, Bash automation, Azure, Docker and Terraform.',
-    tags: ['Linux', 'systemd', 'nginx', 'Git'],
-    screen: ['$ systemctl status nginx', '● active (running)', '$ ss -tlnp', 'LISTEN 0.0.0.0:80'],
+    text: 'My own lab on Ubuntu virtual machines: users and permissions, systemd services, nginx, firewall rules and subnetting, plus a Bash script that reports system health. Every session is kept in Git.',
+    tags: ['Linux', 'Networking', 'nginx', 'Bash'],
   },
 ]
 
 // İşte yapılanlar: şirket adı yok.
 export const work = [
   {
-    id: 'dispatch',
-    title: 'Request Dispatch Bot',
-    text: 'Co-developed an RPA bot that sorts incoming requests and alerts and assigns each one to the right on-shift specialist. It runs in production and replaced manual distribution.',
+    id: 'rpa',
+    title: 'Network Alert Bot',
+    text: 'I built an RPA bot that reads network alerts, sorts them and forwards each one to the right team. It runs in production.',
     tags: ['RPA', 'Automation'],
-    screen: ['$ dispatch --watch', 'req #4821  vpn', '→ assigned: on-shift', 'queue 0'],
   },
   {
-    id: 'chatbot',
-    title: 'Internal Request Chatbot',
-    text: 'Co-developed a chatbot that lets the team list and look up past requests in plain language instead of digging through the ticket system.',
-    tags: ['Chatbot', 'AI'],
-    screen: ['> last vpn issues?', '3 results found', '→ #4710  #4688  #4651', ''],
+    id: 'isp',
+    title: 'Internet Provider Apps',
+    text: 'Built and maintained the web and mobile apps of an internet provider in a 5-person team: sign-up, an infrastructure check and a speed test page.',
+    tags: ['Next.js', 'React'],
   },
   {
     id: 'assets',
     title: 'Asset Management Panel',
-    text: 'A React panel to track office and personal equipment across the company, packaged with Docker so it runs the same on any machine.',
+    text: 'A React panel that tracks which equipment is assigned to whom and when it is returned. Deployed with Docker on the company’s own server.',
     tags: ['React', 'Docker'],
-    screen: ['$ docker compose up', 'panel   running', 'assets  312', 'owners  48'],
   },
   {
     id: 'archive',
     title: 'Document Archiving Tool',
-    text: 'A Python tool that pulls customer contracts through the CRM API, prints them and keeps a digital archive, replacing the paper-only workflow.',
+    text: 'A Python tool that pulls customer contracts from the CRM through its API, prints them and archives them digitally.',
     tags: ['Python', 'REST API'],
-    screen: ['$ python archive.py', 'fetched   27', 'printed   27', 'archived  27'],
   },
 ]
 

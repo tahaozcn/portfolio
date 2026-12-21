@@ -1,372 +1,287 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
-import Lenis from 'lenis'
-import { profile, links, projects, work, small, experience, stack } from './content.js'
-import { world, say, wave } from './world.js'
+import { useEffect, useRef, useState } from 'react'
+import { profile, links, projects, work, small, experience, stack, quips } from './content.js'
 
-const Scene = lazy(() => import('./Scene.jsx'))
-const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const contactLinks = links.filter((l) => l.href && l.href !== '#')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+const mail = links.find((l) => l.href.startsWith('mailto:'))
+const ext = (href) => (href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noreferrer' })
 
-function hasWebGL() {
-  try {
-    const c = document.createElement('canvas')
-    return !!(c.getContext('webgl2') || c.getContext('webgl'))
-  } catch {
-    return false
-  }
-}
+// Yükseklik göstergesindeki duraklar: [ad, bölüm, metre]
+const STOPS = [
+  ['Contact', 'contact', 167],
+  ['Experience', 'experience', 112],
+  ['At work', 'work', 74],
+  ['Projects', 'projects', 10],
+  ['About', 'about', -48],
+]
+const TOP_M = 185, LOW_M = -64
+const pct = (m) => ((TOP_M - m) / (TOP_M - LOW_M)) * 100
 
-// 3D yüklenemezse sayfa yine çalışır; sahne yerine sade bir kart görünür.
-function StageFallback() {
-  useEffect(() => {
-    window.dispatchEvent(new Event('scene-ready'))
-  }, [])
+// Tırmanış eskiden yeniye: aşağıdan yukarı
+const climb = [experience[2], experience[3], experience[1], experience[0]]
+
+const Arrow = () => (
+  <svg className="arrow" viewBox="0 0 12 12" aria-hidden="true">
+    <path d="M2.5 9.5 9.5 2.5M4 2.5h5.5V8" />
+  </svg>
+)
+
+// s0/s1: bu bölümün kamera yolundaki başlangıç ve bitiş durağı
+function Stop({ id, s0, s1 = s0, side = 'left', tall, children, as: Tag = 'section', label }) {
   return (
-    <div className="stage__fallback mono" aria-hidden>
-      <span>taha.os</span>
-      <span className="dim">3D scene unavailable on this device</span>
-    </div>
+    <Tag id={id} className={`stop stop--${side} ${tall ? 'stop--tall' : ''}`} data-s0={s0} data-s1={s1} data-side={side} aria-label={label}>
+      <div className="stop__in">{children}</div>
+    </Tag>
   )
 }
 
-class SceneBoundary extends Component {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  render() {
-    return this.state.failed ? <StageFallback /> : this.props.children
-  }
-}
-
-function useClock() {
-  const fmt = () =>
-    new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }).format(new Date())
-  const [time, setTime] = useState(fmt)
+function useScene(canvasRef, ui) {
+  const [state, setState] = useState('loading')
   useEffect(() => {
-    const id = setInterval(() => setTime(fmt()), 15000)
-    return () => clearInterval(id)
-  }, [])
-  return time
-}
-
-// Görünen bölümü sahneye bildirir, öğeleri görünür olunca açar.
-function useSections() {
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue
-          const name = e.target.dataset.section
-          if (world.section === name) continue
-          world.section = name
-          if (name === 'contact') {
-            wave(2200)
-            say('Yaz bana, bekliyorum ✌️', 3000)
-          }
-        }
-      },
-      { rootMargin: '-45% 0px -45% 0px' }
-    )
-    document.querySelectorAll('[data-section]').forEach((s) => io.observe(s))
-
-    const reveal = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add('in')),
-      { threshold: 0.12 }
-    )
-    document.querySelectorAll('.reveal').forEach((el) => reveal.observe(el))
-    return () => {
-      io.disconnect()
-      reveal.disconnect()
-    }
-  }, [])
-}
-
-function useSmoothScroll() {
-  useEffect(() => {
-    if (reduced) return
-    const lenis = new Lenis({ duration: 1.1, anchors: true })
-    let id
-    const raf = (t) => {
-      lenis.raf(t)
-      id = requestAnimationFrame(raf)
-    }
-    id = requestAnimationFrame(raf)
-    return () => {
-      cancelAnimationFrame(id)
-      lenis.destroy()
-    }
-  }, [])
-}
-
-// Harfleri karıştırarak bir kelimeden ötekine geçer.
-function Rotator({ words }) {
-  const [text, setText] = useState(words[0])
-  useEffect(() => {
-    if (reduced) return
-    const glyphs = '!<>-_\\/[]{}=+*^?#01'
-    let i = 0
-    let frame
-    const id = setInterval(() => {
-      i = (i + 1) % words.length
-      const target = words[i]
-      let step = 0
-      const tick = () => {
-        step += 1
-        const out = target
-          .split('')
-          .map((ch, k) => (k < step / 2 ? ch : glyphs[(Math.random() * glyphs.length) | 0]))
-          .join('')
-        setText(out)
-        if (step / 2 < target.length) frame = requestAnimationFrame(tick)
-      }
-      tick()
-    }, 2600)
-    return () => {
-      clearInterval(id)
-      cancelAnimationFrame(frame)
-    }
-  }, [words])
-  return <span className="rotator">{text}</span>
-}
-
-function Loader() {
-  const [pct, setPct] = useState(0)
-  const [done, setDone] = useState(false)
-  useEffect(() => {
-    let ready = false
-    const start = performance.now()
-    const onReady = () => (ready = true)
-    window.addEventListener('scene-ready', onReady)
-    const id = setInterval(() => {
-      setPct((p) => {
-        if (!ready && performance.now() - start > 8000) ready = true
-        const cap = ready ? 100 : 88
-        const next = Math.min(cap, p + (ready ? 9 : Math.random() * 6))
-        if (next >= 100 && performance.now() - start > 700) {
-          clearInterval(id)
-          setTimeout(() => setDone(true), 250)
-        }
-        return next
+    let engine, dead = false
+    const root = document.documentElement
+    const stops = [...document.querySelectorAll('.stop')]
+    let table = []
+    const measure = () => {
+      const vh = innerHeight
+      table = stops.flatMap((el) => {
+        const r = el.getBoundingClientRect(), top = r.top + scrollY, a = +el.dataset.s0, b = +el.dataset.s1
+        const mid = top + r.height / 2 - vh / 2
+        return a === b ? [[mid, a]] : [[top, a], [top + r.height - vh, b]]
       })
-    }, 50)
+      const max = root.scrollHeight - vh
+      table.forEach((t) => (t[0] = Math.min(Math.max(t[0], 0), max)))
+    }
+    const at = (y) => {
+      if (y <= table[0][0]) return table[0][1]
+      for (let i = 1; i < table.length; i++) {
+        const [y1, s1] = table[i], [y0, s0] = table[i - 1]
+        if (y <= y1) {
+          let u = (y - y0) / Math.max(1, y1 - y0)
+          if (s1 - s0 !== 0.9) u = u * u * (3 - 2 * u) // duraklarda yavaşla
+          return s0 + (s1 - s0) * u
+        }
+      }
+      return table[table.length - 1][1]
+    }
+    const onScroll = () => engine?.setTarget(at(scrollY))
+    const onSize = () => { measure(); onScroll() }
+
+    let shown = null, tone = ''
+    const onFrame = ({ s, y, dawn, ax, ay }) => {
+      const m = Math.round(y)
+      if (m !== shown) {
+        shown = m
+        ui.alt.current.textContent = `${m < 0 ? '−' : ''}${Math.abs(m)} m`
+        ui.mark.current.style.top = `${pct(Math.max(LOW_M, Math.min(TOP_M, y)))}%`
+        // Basınç: derinde harfler sıkışır, yükseldikçe açılır
+        const w = y < 0 ? 100 + (y / 50) * 38 : 100 + Math.min(1, y / 160) * 25
+        root.style.setProperty('--press', w.toFixed(1))
+      }
+      const next = s > 7.95 ? 'day' : 'night'
+      if (next !== tone) root.dataset.tone = tone = next
+      const st = ui.bubble.current.style
+      st.transform = `translate(${ax}px, ${ay}px) translate(-50%, -100%)`
+      ui.bubble.current.dataset.near = s > 9.75 ? '1' : '0'
+      ui.hit.current.style.transform = `translate(${ax}px, ${ay}px)`
+      ui.hit.current.style.visibility = s > 9.75 ? 'visible' : 'hidden'
+    }
+
+    ;(async () => {
+      try {
+        const c = document.createElement('canvas')
+        if (!c.getContext('webgl2')) throw new Error('webgl2')
+        await Promise.race([
+          Promise.all([document.fonts.load('800 80px "Archivo"', 'TAHA ÖZCAN'), document.fonts.load('500 16px "Archivo"')]),
+          new Promise((r) => setTimeout(r, 2500)),
+        ])
+        const { createEngine } = await import('./gl/engine.js')
+        if (dead) return
+        engine = await createEngine(canvasRef.current, {
+          projects, small, fontFamily: '"Archivo", "Arial Black", sans-serif', reduced, onFrame,
+          onReady: () => setState('ready'),
+        })
+        if (dead) return engine.dispose()
+        window.__engine = engine
+        ui.engine.current = engine
+        measure()
+        const q = new URLSearchParams(location.search).get('s')
+        engine.snap(q !== null ? +q : at(scrollY))
+        engine.start()
+        if (q === null) {
+          addEventListener('scroll', onScroll, { passive: true })
+          addEventListener('resize', onSize)
+          document.fonts.ready.then(onSize)
+        }
+      } catch (e) {
+        console.warn('scene off:', e)
+        root.dataset.tone = 'night'
+        setState('off')
+      }
+    })()
+
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('is-in', e.isIntersecting)), { rootMargin: '-22% 0px -22% 0px' })
+    stops.forEach((el) => io.observe(el))
+    const io2 = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('is-in', e.isIntersecting)), { rootMargin: innerWidth <= 760 ? '-34% 0px -6% 0px' : '-13% 0px -8% 0px', threshold: 0.35 })
+    document.querySelectorAll('.fade').forEach((el) => io2.observe(el))
+    // ekranın ortasındaki durak hangi taraftaysa perde oraya iner
+    const io3 = new IntersectionObserver((es) => es.forEach((e) => {
+      const side = e.target.dataset.side
+      if (e.isIntersecting) root.dataset.side = side
+      else if (root.dataset.at === e.target.dataset.s0) root.dataset.side = 'none'
+      if (e.isIntersecting) root.dataset.at = e.target.dataset.s0
+    }), { rootMargin: '-40% 0px -40% 0px' })
+    stops.forEach((el) => io3.observe(el))
     return () => {
-      clearInterval(id)
-      window.removeEventListener('scene-ready', onReady)
+      dead = true
+      engine?.dispose()
+      io.disconnect()
+      io2.disconnect()
+      io3.disconnect()
+      removeEventListener('scroll', onScroll)
+      removeEventListener('resize', onSize)
     }
   }, [])
-  return (
-    <div className={`loader ${done ? 'is-done' : ''}`} aria-hidden>
-      <div className="loader__inner mono">
-        <span>booting taha.os</span>
-        <span className="loader__pct">{String(Math.floor(pct)).padStart(3, '0')}%</span>
-      </div>
-      <div className="loader__bar" style={{ transform: `scaleX(${pct / 100})` }} />
-    </div>
-  )
+  return state
 }
 
-function Item({ p, i }) {
-  const enter = () => (world.hoverProject = p)
-  const leave = () => (world.hoverProject = null)
+function Project({ p, i }) {
   return (
-    <li
-      className="project reveal"
-      style={{ '--d': `${i * 60}ms` }}
-      onMouseEnter={enter}
-      onMouseLeave={leave}
-      onFocus={enter}
-      onBlur={leave}
-      onClick={enter}
-      tabIndex={0}
-    >
-      <span className="project__num">{String(i + 1).padStart(2, '0')}</span>
-      <div className="project__body">
-        <div className="project__head">
-          <h3>{p.title}</h3>
-          {p.kind && <span className="pill">{p.kind}</span>}
-        </div>
-        <div className="project__more">
-          <div>
-            <p className="project__text">{p.text}</p>
-            <ul className="tags">
-              {p.tags.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
+    <Stop as="article" s0={i + 2} side={i % 2 ? 'right' : 'left'} label={p.title}>
+      <h3 className="press">{p.title}</h3>
+      <p className="body">{p.text}</p>
+      <p className="tags">{p.tags.join(', ')}</p>
       {p.href ? (
-        <a className="project__link mono" href={p.href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-          {p.hrefLabel} <span>↗</span>
+        <a className="btn" href={p.href} {...ext(p.href)}>
+          {p.hrefLabel === 'live' ? 'Open the app' : 'See the code'} <Arrow />
         </a>
       ) : (
-        <span className="project__link project__link--off mono">{p.internal ? 'internal' : 'private'}</span>
+        <p className="quiet">Private repository</p>
       )}
-    </li>
-  )
-}
-
-function Section({ id, n, title, hint, children, className = '' }) {
-  return (
-    <section id={id} data-section={id} className={className}>
-      <h2 className="label reveal">
-        <span className="mono label__n">{n}</span>
-        <span className="mono">{title}</span>
-        <span className="label__line" />
-      </h2>
-      {hint && <p className="hint mono reveal">{hint}</p>}
-      {children}
-    </section>
+    </Stop>
   )
 }
 
 export default function App() {
-  const time = useClock()
-  const glow = useRef()
-  const [webgl] = useState(hasWebGL)
-  useSections()
-  useSmoothScroll()
+  const canvas = useRef()
+  const ui = { alt: useRef(), mark: useRef(), bubble: useRef(), hit: useRef(), engine: useRef() }
+  const state = useScene(canvas, ui)
+  const [quip, setQuip] = useState(null)
+  const n = useRef(0)
+  const timer = useRef()
 
-  useEffect(() => {
-    const move = (e) => {
-      if (glow.current) glow.current.style.transform = `translate(${e.clientX - 300}px, ${e.clientY - 300}px)`
-    }
-    window.addEventListener('pointermove', move)
-    return () => window.removeEventListener('pointermove', move)
-  }, [])
-
-  const [first, last] = profile.name.split(' ')
+  const hello = () => {
+    setQuip(quips[n.current++ % quips.length])
+    ui.engine.current?.wave()
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setQuip(null), 3200)
+  }
 
   return (
-    <>
-      <a className="skip mono" href="#top">
-        skip to content
-      </a>
-      <Loader />
-      <div className="glow" ref={glow} aria-hidden />
-      <div className="grain" aria-hidden />
+    <div className="page" data-state={state}>
+      <a className="skip" href="#about">Skip to content</a>
+      <canvas ref={canvas} className="scene" aria-hidden="true" />
+      <div className="veil veil--left" /><div className="veil veil--right" /><div className="veil veil--hero" />
 
-      <div className="stage" aria-label="3D avatar: click to say hi">
-        {webgl ? (
-          <SceneBoundary>
-            <Suspense fallback={null}>
-              <Scene />
-            </Suspense>
-          </SceneBoundary>
-        ) : (
-          <StageFallback />
-        )}
-        <p className="stage__hint mono">click me</p>
-      </div>
-
-      <header className="nav">
-        <a href="#top" className="logo">
-          taha<span>.</span>
-        </a>
-        <nav>
-          <a href="#projects">Projects</a>
-          <a href="#work">Work</a>
-          <a href="#contact">Contact</a>
+      <header className="bar">
+        <a href="#top" className="bar__name">{profile.name}</a>
+        <nav aria-label="Links">
+          {links.map((l) => (
+            <a key={l.label} href={l.href} {...ext(l.href)}>{l.label}</a>
+          ))}
         </nav>
       </header>
 
-      <main className="content" id="top">
-        <section className="hero" data-section="hero">
-          <p className="mono status reveal">
-            <span className="dot" /> {profile.status}
-          </p>
-          <h1 className="reveal" style={{ '--d': '80ms' }}>
-            <span className="h1__small mono">Hi, I’m</span>
-            <span className="h1__line">{first}</span>
-            <span className="h1__line h1__accent">{last}</span>
-          </h1>
-          <p className="lede reveal" style={{ '--d': '160ms' }}>
-            {profile.role} focused on <Rotator words={profile.rotating} />.
-            <br />I like things that fix themselves.
-          </p>
-          <div className="meta mono reveal" style={{ '--d': '240ms' }}>
-            <span>{profile.location}</span>
-            <span>{time} local</span>
-            <a href="#projects" className="scroll">
-              scroll ↓
-            </a>
-          </div>
-        </section>
+      <nav className="alt" aria-label="Sections by altitude">
+        <div className="alt__scale" aria-hidden="true">
+          <i className="alt__sea" style={{ top: `${pct(0)}%` }} />
+          <span className="alt__mark" ref={ui.mark}><b ref={ui.alt}>9 m</b></span>
+        </div>
+        <ul>
+          {STOPS.map(([label, id, m]) => (
+            <li key={id} style={{ top: `${pct(m)}%` }}><a href={`#${id}`}>{label}</a></li>
+          ))}
+        </ul>
+      </nav>
 
-        <Section id="about" n="01" title="about">
-          <p className="big reveal">{profile.about}</p>
-          <ul className="stack reveal">
-            {stack.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
+      <div className="bubble" ref={ui.bubble} data-on={quip ? '1' : '0'} role="status">{quip}</div>
+      <button className="hit" ref={ui.hit} onClick={hello} aria-label="Say hi to Taha" />
+
+      <main id="top">
+        <Stop s0={0} side="hero" as="header">
+          <h1 className={state === 'off' ? '' : 'in-scene'}>{profile.name}</h1>
+          <p className="lede">
+            {profile.role} in {profile.location}, focused on systems, networking and cloud. I like things that fix themselves.
+          </p>
+          <div className="row">
+            <a className="btn btn--solid" href="#projects">See the projects</a>
+            <span className="quiet">{profile.status}</span>
+          </div>
+        </Stop>
+
+        <Stop id="about" s0={1}>
+          <h2 className="press">It starts at the bottom.</h2>
+          <p className="body">{profile.about}</p>
+          <ul className="stack">
+            {stack.map((s) => <li key={s}>{s}</li>)}
           </ul>
-        </Section>
+        </Stop>
 
-        <Section id="projects" n="02" title="projects" hint="hover a project — watch the monitor">
-          <ol className="projects">
-            {projects.map((p, i) => (
-              <Item key={p.id} p={p} i={i} />
-            ))}
-          </ol>
-          <div className="small reveal">
-            <p className="mono small__title">smaller builds</p>
-            <ul>
-              {small.map((s) => (
-                <li key={s.title}>
-                  <a href={s.href} target="_blank" rel="noreferrer">
-                    <span>{s.title}</span>
-                    <span className="small__note">{s.note}</span>
-                    <span className="small__arrow">↗</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Section>
+        <div id="projects" className="group">
+          <h2 className="sr">Projects</h2>
+          {projects.map((p, i) => <Project key={p.id} p={p} i={i} />)}
+        </div>
 
-        <Section id="work" n="03" title="at work" hint="built on the job — details stay with the team">
-          <ol className="projects">
-            {work.map((p, i) => (
-              <Item key={p.id} p={{ ...p, internal: true }} i={i} />
-            ))}
-          </ol>
-        </Section>
-
-        <Section id="experience" n="04" title="experience">
-          <ol className="xp">
-            {experience.map((x, i) => (
-              <li key={x.role} className="reveal" style={{ '--d': `${i * 60}ms` }}>
-                <span className="xp__role">{x.role}</span>
-                <span className="xp__org">{x.org}</span>
-                <span className="mono xp__when">{x.when}</span>
-              </li>
-            ))}
-          </ol>
-        </Section>
-
-        <Section id="contact" n="05" title="contact" className="contact">
-          <p className="contact__big reveal">
-            Let’s build
-            <br />
-            something <span className="h1__accent">reliable.</span>
-          </p>
-          <ul className="links reveal">
-            {contactLinks.map((l) => (
-              <li key={l.label}>
-                <a href={l.href} {...(l.href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noreferrer' })}>
-                  {l.label} <span>↗</span>
+        <Stop s0={6} label="Smaller builds">
+          <h3 className="press">Smaller builds</h3>
+          <ul className="list">
+            {small.map((s) => (
+              <li key={s.title}>
+                <a href={s.href} {...ext(s.href)}>
+                  <strong>{s.title}</strong>
+                  <span>{s.note}</span>
+                  <Arrow />
                 </a>
               </li>
             ))}
           </ul>
-          <footer className="mono foot">
-            <span>© {new Date().getFullYear()} {profile.name}</span>
-            <a href="#top">back to top ↑</a>
-          </footer>
-        </Section>
+        </Stop>
+
+        <Stop id="work" s0={7} s1={7.9} tall>
+          <h2 className="press fade">Built on the job</h2>
+          <ul className="works">
+            {work.map((w) => (
+              <li key={w.id} className="fade">
+                <h3>{w.title}</h3>
+                <p className="body">{w.text}</p>
+                <p className="tags">{w.tags.join(', ')}</p>
+              </li>
+            ))}
+          </ul>
+        </Stop>
+
+        <Stop id="experience" s0={8.5} s1={9.4} tall>
+          <h2 className="press fade">The climb so far</h2>
+          <ol className="xp">
+            {climb.map((x) => (
+              <li key={x.role} className="fade">
+                <span className="xp__when">{x.when}</span>
+                <strong>{x.role}</strong>
+                <span>{x.org}</span>
+              </li>
+            ))}
+          </ol>
+        </Stop>
+
+        <Stop id="contact" s0={10} side="end">
+          <h2 className="press">Let’s build something reliable.</h2>
+          <div className="row">
+            <a className="btn btn--solid" href={mail.href}>Email me</a>
+            {links.filter((l) => l !== mail).map((l) => (
+              <a key={l.label} className="btn" href={l.href} {...ext(l.href)}>{l.label} <Arrow /></a>
+            ))}
+          </div>
+        </Stop>
       </main>
-    </>
+    </div>
   )
 }
