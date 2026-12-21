@@ -80,13 +80,13 @@ export async function createEngine(canvas, { projects, small, fontFamily, onFram
   renderer.setClearColor(0x050b16, 1)
   renderer.shadowMap.enabled = true
   renderer.toneMapping = THREE.NoToneMapping
-  let dpr = Math.min(devicePixelRatio || 1, low ? 1.5 : 1.6)
+  let dpr = Math.min(devicePixelRatio || 1, low ? 1.25 : 1.6)
 
   const font = (px) => `800 ${px}px ${fontFamily}`
   const scene = new THREE.Scene()
   const cam = new THREE.PerspectiveCamera(34, 1, 0.25, 9500)
 
-  const sky = makeSky()
+  const sky = makeSky({ low })
   const water = makeWater(renderer)
   const city = makeCity({ low })
   const bridge = makeBridge()
@@ -163,13 +163,17 @@ export async function createEngine(canvas, { projects, small, fontFamily, onFram
   const envA = envAt(0.12), envB = envAt(0.95)
 
   const post = new Post(renderer, { low })
-  const mirror = new Mirror(new THREE.Vector2(256, 256), low ? 0.4 : 0.6)
+  const mirror = new Mirror(new THREE.Vector2(256, 256), low ? 0.36 : 0.6)
   water.uniforms.tRefl.value = mirror.rt.texture
 
-  let W = 1, H = 1
+  let W = 1, H = 1, sized = ''
   const resize = () => {
     W = canvas.clientWidth || innerWidth
     H = canvas.clientHeight || innerHeight
+    // Telefonda adres çubuğu açılıp kapandıkça resize gelir; boyut aynıysa tuvale dokunma
+    const key = `${W}x${H}@${dpr}`
+    if (key === sized) return
+    sized = key
     renderer.setPixelRatio(dpr)
     renderer.setSize(W, H, false)
     const w = Math.round(W * dpr), h = Math.round(H * dpr)
@@ -272,10 +276,12 @@ export async function createEngine(canvas, { projects, small, fontFamily, onFram
     post.mFinal.uniforms.uY.value = y
     post.mFinal.uniforms.uExp.value = lerp(1.25, 0.92, dawn)
 
-    if (!under && s < 8.6) {
+    // Telefonda yansıma iki karede bir yenilenir: matrisi dokusuyla birlikte saklandığı için kaymaz
+    if (!under && s < 8.6 && (!low || st.first || frozen !== null || (st.odd = !st.odd))) {
       water.mesh.visible = false
+      city.userData.trees.visible = !low
       mirror.render(renderer, scene, cam, water.uniforms.uRefl)
-      water.mesh.visible = true
+      water.mesh.visible = city.userData.trees.visible = true
     }
     post.render(scene, cam)
 
@@ -296,7 +302,7 @@ export async function createEngine(canvas, { projects, small, fontFamily, onFram
   ready.push(renderer.compileAsync(post.warm(true), post.cam))
   await Promise.all(ready).catch(() => {})
   const t00 = performance.now()
-  let last = t00, acc = 0, n = 0, slow = 0
+  let last = t00, acc = 0, n = 0, slow = 0, before = 0
   const loop = (now) => {
     if (!st.alive) return
     requestAnimationFrame(loop)
@@ -312,11 +318,16 @@ export async function createEngine(canvas, { projects, small, fontFamily, onFram
     // kare hızı düşerse çözünürlüğü kademeli indir
     if (now - t00 > 2500 && dt < 0.1) {
       acc += dt
-      if (++n === 45) {
+      if (++n === (low ? 24 : 45)) {
         const ms = (acc / n) * 1000
         engine.fps = 1000 / ms
-        slow = ms > 23 ? slow + 1 : 0
-        if (slow >= 2 && dpr > 0.75 && frozen === null) { dpr = Math.max(0.75, dpr * 0.84); resize(); slow = 0 }
+        slow = ms > 20 ? slow + 1 : 0
+        if (slow >= 2 && dpr > 0.75 && frozen === null && before !== -1) {
+          // Küçültmek hızlandırmadıysa kare hızını sistem sınırlıyordur (düşük güç modu): bırak, bulanıklaştırma
+          if (before && ms > before * 0.93) before = -1
+          else { before = ms; dpr = Math.max(0.75, dpr * 0.8); resize() }
+          slow = 0
+        }
         acc = n = 0
       }
     }

@@ -41,8 +41,12 @@ function useScene(canvasRef, ui) {
     const root = document.documentElement
     const stops = [...document.querySelectorAll('.stop')]
     let table = []
+    const touch = matchMedia('(pointer: coarse)').matches
+    let vh = innerHeight, vw = innerWidth, scaleH = 0
     const measure = () => {
-      const vh = innerHeight
+      vh = innerHeight
+      vw = innerWidth
+      scaleH = ui.mark.current.parentElement.clientHeight
       table = stops.flatMap((el) => {
         const r = el.getBoundingClientRect(), top = r.top + scrollY, a = +el.dataset.s0, b = +el.dataset.s1
         const mid = top + r.height / 2 - vh / 2
@@ -64,26 +68,38 @@ function useScene(canvasRef, ui) {
       return table[table.length - 1][1]
     }
     const onScroll = () => engine?.setTarget(at(scrollY))
-    const onSize = () => { measure(); onScroll() }
+    const onSize = () => {
+      if (touch && innerWidth === vw && Math.abs(innerHeight - vh) < 160) return // yalnız adres çubuğu oynadı
+      measure()
+      onScroll()
+    }
+    // Telefonda başlık genişliği durağa göre baştan sabittir: kaydırırken yazı düzeni yeniden hesaplanmaz
+    if (touch) stops.forEach((el) => {
+      const s = +el.dataset.s0
+      el.style.setProperty('--press', s < 0.5 ? 100 : s < 1.5 ? 65 : s < 7 ? 101 : s < 8 ? 112 : s < 9.5 ? 118 : 125)
+    })
 
-    let shown = null, tone = ''
+    let shown = null, tone = '', wasNear = true
     const onFrame = ({ s, y, dawn, ax, ay }) => {
       const m = Math.round(y)
       if (m !== shown) {
         shown = m
         ui.alt.current.textContent = `${m < 0 ? '−' : ''}${Math.abs(m)} m`
-        ui.mark.current.style.top = `${pct(Math.max(LOW_M, Math.min(TOP_M, y)))}%`
+        ui.mark.current.style.transform = `translateY(${((pct(Math.max(LOW_M, Math.min(TOP_M, y))) / 100) * scaleH).toFixed(1)}px)`
         // Basınç: derinde harfler sıkışır, yükseldikçe açılır
         const w = y < 0 ? 100 + (y / 50) * 38 : 100 + Math.min(1, y / 160) * 25
-        root.style.setProperty('--press', w.toFixed(1))
+        if (!touch) root.style.setProperty('--press', w.toFixed(1))
       }
       const next = s > 7.95 ? 'day' : 'night'
       if (next !== tone) root.dataset.tone = tone = next
+      const near = s > 9.75
+      if (!near && !wasNear) return
+      wasNear = near
       const st = ui.bubble.current.style
       st.transform = `translate(${ax}px, ${ay}px) translate(-50%, -100%)`
-      ui.bubble.current.dataset.near = s > 9.75 ? '1' : '0'
+      ui.bubble.current.dataset.near = near ? '1' : '0'
       ui.hit.current.style.transform = `translate(${ax}px, ${ay}px)`
-      ui.hit.current.style.visibility = s > 9.75 ? 'visible' : 'hidden'
+      ui.hit.current.style.visibility = near ? 'visible' : 'hidden'
     }
 
     ;(async () => {

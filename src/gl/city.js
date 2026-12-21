@@ -29,8 +29,8 @@ export function ground(x, z) {
   return 2.6 + (1 - Math.exp(-d / 330)) * (40 + 150 * n) * sm(0, 90, d) + 1.5 * noise(x * 0.05, z * 0.05)
 }
 
-function makeTerrain() {
-  const W = 4600, D = 5200, nx = 230, nz = 260
+function makeTerrain(low) {
+  const W = 4600, D = 5200, nx = low ? 150 : 230, nz = low ? 170 : 260
   const g = new THREE.PlaneGeometry(W, D, nx, nz)
   g.rotateX(-Math.PI / 2)
   g.translate(0, 0, -1100)
@@ -301,7 +301,8 @@ function maidenTower() {
 
 export function makeCity({ low }) {
   const g = new THREE.Group()
-  g.add(makeTerrain(), makeHouses(low ? 4200 : 9000), makeTrees(low ? 1600 : 4200), makeTowersFar())
+  const trees = (g.userData.trees = makeTrees(low ? 1100 : 4200))
+  g.add(makeTerrain(low), makeHouses(low ? 4200 : 9000), trees, makeTowersFar())
   const o = ortakoy()
   o.position.set(-338, 1.6, 92)
   const cm = bigMosque(1.15)

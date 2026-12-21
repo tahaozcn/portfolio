@@ -106,6 +106,7 @@ export class Post {
 
     this.mComp = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
+      defines: { R0: low ? 0 : 1 },
       uniforms: { tS: { value: this.scene.texture }, tC: { value: this.cl.texture }, uCloud: this.uCloud, uTx: { value: new THREE.Vector2() }, tD: { value: this.scene.depthTexture }, uN: { value: 0.3 } },
       vertexShader: VS,
       // sis yarım çözünürlükte: derinliği uyan örneklerden kenarı koruyarak büyüt
@@ -113,7 +114,7 @@ export class Post {
         float ld(vec2 p){ float z=texture2D(tD,p).r; return uN/max(1.-z,1e-7); }
         void main(){ vec3 c=texture2D(tS,v).rgb; c=min(max(c,vec3(0.)),vec3(30.));
           if(uCloud>0.){ float d0=log(ld(v)); vec2 b=(floor(v/uTx-.5)+.5)*uTx; vec4 k=vec4(0.); float ws=0.;
-            for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){ vec2 p=b+vec2(float(x),float(y))*uTx; vec2 o=(p-v)/uTx; float w=exp(-dot(o,o)*.55)/(1e-3+abs(log(ld(p))-d0)*6.); w=min(w,1e3*exp(-dot(o,o)*.55)); k+=texture2D(tC,p)*w; ws+=w; }
+            for(int y=-R0;y<=R0+1;y++)for(int x=-R0;x<=R0+1;x++){ vec2 p=b+vec2(float(x),float(y))*uTx; vec2 o=(p-v)/uTx; float w=exp(-dot(o,o)*.55)/(1e-3+abs(log(ld(p))-d0)*6.); w=min(w,1e3*exp(-dot(o,o)*.55)); k+=texture2D(tC,p)*w; ws+=w; }
             k/=ws; c=c*k.a+k.rgb; }
           gl_FragColor=vec4(c,1.); }`,
     })
@@ -136,9 +137,10 @@ export class Post {
           float edge=uY>.0?exp(-abs(v.y-line)*170.)*step(.02,line):0.;
           if(uY>0.&&uY<2.8) uv+=vec2(0.,-1.)*exp(-abs(v.y-line)*26.)*.05;
           vec3 c=texture2D(tC,uv).rgb*uExp;
+          if(murk>.001){
           float bub=0.; for(int i=0;i<3;i++){ float f=float(i); vec2 q=vec2(x*(9.+f*7.),v.y*(7.+f*5.)-uTime*(2.2+f)); vec2 id=floor(q); vec2 o=fract(q)-.5-(vec2(h(id),h(id+9.))-.5)*.5; float r=.03+.15*h(id+3.); float dd=length(o); bub+=(smoothstep(r,r-.05,dd)*.25+smoothstep(.05,.0,abs(dd-r))*.8)*step(.80,h(id+5.)); }
           vec3 mk=mix(vec3(.004,.05,.065),vec3(.03,.24,.27),v.y+.25*n2(vec2(x*2.,v.y*3.-uTime*.6)))+vec3(.35,.7,.68)*bub*.35;
-          c=mix(c,mk,murk*(uY>0.?.97:1.));
+          c=mix(c,mk,murk*(uY>0.?.97:1.)); }
           c+=vec3(.42,.62,.62)*edge*.42;
           float l=dot(c,vec3(.2126,.7152,.0722));
           c*=mix(vec3(.95,1.,1.06),vec3(1.04,1.,.95),smoothstep(.1,.9,l));
@@ -157,7 +159,8 @@ export class Post {
     this.cl.setSize(cw, ch)
     this.mComp.uniforms.uTx.value.set(1 / cw, 1 / ch)
     this.mFinal.uniforms.uAsp.value = w / h
-    this.bloom.setSize(w, h)
+    const b = this.low ? 0.5 : 1 // telefonda ışıma yarım çözünürlükte
+    this.bloom.setSize(Math.round(w * b), Math.round(h * b))
   }
   // Geçiş malzemeleri, önceden derlemek için tek sahnede
   warm(screen) {

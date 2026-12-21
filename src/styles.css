@@ -40,8 +40,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .veil--right { background: linear-gradient(270deg, rgba(var(--shade), 0.86), rgba(var(--shade), 0.7) 30%, rgba(var(--shade), 0.3) 46%, transparent 60%); }
 .veil--hero { background: linear-gradient(0deg, rgba(var(--shade), 0.8), transparent 42%); }
 :root[data-tone='day'] .btn:not(.btn--solid):not(:hover) { background: rgba(var(--shade), 0.8); }
-:root[data-tone='day'] .veil { filter: opacity(0.62); }
 [data-side='left'] .veil--left, [data-side='right'] .veil--right, [data-side='hero'] .veil--hero { opacity: 1; }
+:root[data-tone='day'][data-side='left'] .veil--left, :root[data-tone='day'][data-side='right'] .veil--right, :root[data-tone='day'][data-side='hero'] .veil--hero { opacity: 0.62; }
 
 /* üst çubuk */
 .bar { position: fixed; z-index: 5; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: baseline; padding: 1.4rem var(--pad); font-weight: 500; font-size: 0.975rem; transition: color 0.6s; }
@@ -54,8 +54,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .alt { position: fixed; z-index: 4; right: var(--pad); top: 50%; height: min(58vh, 520px); transform: translateY(-50%); width: 8.5rem; font-size: 0.875rem; transition: color 0.6s; }
 .alt__scale { position: absolute; inset: 0 0 0 auto; width: 9px; background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px calc(100% / 25)); }
 .alt__sea { position: absolute; right: 0; width: 22px; height: 1px; background: currentColor; opacity: 0.75; }
-.alt__mark { position: absolute; right: -2px; width: 22px; height: 2px; margin-top: -1px; background: var(--ink); transition: background 0.6s; }
-.alt__mark b { position: absolute; right: calc(100% + 0.6rem); top: 50%; transform: translateY(-50%); font-weight: 700; font-size: 1.0625rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.alt__mark { position: absolute; top: 0; right: -2px; will-change: transform; width: 22px; height: 2px; margin-top: -1px; background: var(--ink); transition: background 0.6s; }
+.alt__mark b { position: absolute; right: calc(100% + 0.6rem); top: 50%; width: 5rem; text-align: right; contain: layout style; transform: translateY(-50%); font-weight: 700; font-size: 1.0625rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .alt li { position: absolute; right: 26px; transform: translateY(-50%); opacity: 0; transition: opacity 0.25s; }
 .alt li a { padding: 0.35rem 0.2rem; white-space: nowrap; }
 .alt:hover li, .alt:focus-within li { opacity: 1; }

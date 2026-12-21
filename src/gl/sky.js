@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { shader } from './common.js'
 
-export function makeSky() {
+export function makeSky({ low }) {
   const m = new THREE.Mesh(
     new THREE.SphereGeometry(9000, 48, 32),
     shader({
@@ -17,8 +17,8 @@ export function makeSky() {
         float y=max(d.y,.0);
         vec2 q=d.xz/(y+.16);
         q=mat2(.86,.5,-.5,.86)*q;
-        float n=fbm(q*vec2(.55,2.3)+vec2(uTime*.004,3.)+fbm(q*.8)*1.1);
-        float n2=fbm(q*vec2(2.1,7.)+9.);
+        float n=fbm(q*vec2(.55,2.3)+vec2(uTime*.004,3.)+${low ? '(vn(q*.8)*.62+vn(q*1.6)*.35)' : 'fbm(q*.8)'}*1.1);
+        float n2=${low ? 'vn(q*vec2(2.1,7.)+9.)*.62+vn(q*vec2(4.2,14.))*.35' : 'fbm(q*vec2(2.1,7.)+9.)'};
         float cl=smoothstep(.46,.86,n*.82+n2*.26)*smoothstep(.02,.16,y)*(1.-smoothstep(.55,.95,y));
         float az=dot(normalize(d.xz),normalize(uSun.xz))*.5+.5;
         vec3 lit=mix(mix(vec3(.045,.05,.13),vec3(.62,.16,.12),az*az*az),mix(vec3(.58,.48,.66),vec3(1.25,.66,.48),az*az),uDawn);
@@ -36,7 +36,7 @@ export function makeSky() {
       }`,
     })
   )
-  m.renderOrder = -10
+  m.renderOrder = 10 // en son: yalnız boş kalan pikselleri boyar
   m.frustumCulled = false
   return m
 }
