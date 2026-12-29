@@ -5,7 +5,7 @@ export const profile = {
   role: 'Software Engineer',
   focus: ['Systems', 'Networking', 'Cloud'],
   location: 'Istanbul',
-  status: 'Open to systems & cloud roles',
+  status: 'Open to software & AI roles',
   about:
     'Software Engineering graduate working in enterprise IT operations. My focus is on systems, networking and cloud. I like using AI and automation in my work.',
   rotating: ['systems', 'networking', 'cloud', 'automation'],
@@ -19,6 +19,15 @@ export const links = [
 
 // Kendi projeleri (GitHub). link yoksa repo private.
 export const projects = [
+  {
+    id: 'tender',
+    title: 'Tender Review Agent',
+    kind: 'AI',
+    text: 'Checks a supplier quote against the current tender, clause by clause. Claude gives each verdict, and code checks the evidence before accepting it. On my synthetic test set it found all 53 planted defects; a script without a model found 31.',
+    tags: ['Python', 'FastAPI', 'Claude API', 'Docker'],
+    href: 'https://github.com/tahaozcn/tender-review-agent',
+    hrefLabel: 'code',
+  },
   {
     id: 'calorieto',
     title: 'CalorieTo',
@@ -35,15 +44,6 @@ export const projects = [
     text: 'My graduation project. Take a photo of something you want to sell: CLIP picks the category and Gemini Vision writes the description. React front end, Flask back end.',
     tags: ['React', 'Flask', 'CLIP', 'Gemini Vision'],
     href: 'https://github.com/tahaozcn/ai-product-categorizer',
-    hrefLabel: 'code',
-  },
-  {
-    id: 'rag',
-    title: 'RAG Document QA',
-    kind: 'AI',
-    text: 'Built while learning how RAG systems work. You upload a PDF and ask questions about it. The text is split, embedded and searched with FAISS, and the answer comes from the matching parts.',
-    tags: ['Python', 'LangChain', 'FAISS', 'Streamlit'],
-    href: 'https://github.com/tahaozcn/rag-document-qa',
     hrefLabel: 'code',
   },
   {
@@ -85,6 +85,7 @@ export const work = [
 
 // Küçük denemeler
 export const small = [
+  { title: 'RAG Document QA', note: 'ask questions about a PDF', href: 'https://github.com/tahaozcn/rag-document-qa' },
   { title: 'Visual Search', note: 'find products by photo', href: 'https://github.com/tahaozcn/CCGAI' },
   { title: 'Currency Converter', note: 'React + live rates', href: 'https://github.com/tahaozcn/Currency-App' },
   { title: 'Product Carousel', note: 'vanilla JS case', href: 'https://github.com/tahaozcn/taha-ozcan-product-carousel' },

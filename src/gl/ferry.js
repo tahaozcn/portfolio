@@ -99,8 +99,8 @@ const cargo = {
       for (let j = 0; j < n; j++) k.box(2.76, 0.18, 0.5, '#fff3dd', { at: [-17 + i * 3.7, 10.4 + j * 1.75, 0], e: 0.35 })
     })
   },
-  rag(k) {
-    // dev belge yığını ve bulunan sayfa
+  tender(k) {
+    // dev belge yığını ve hatanın bulunduğu satır
     const R0 = rng(17)
     for (let i = 0; i < 16; i++) k.box(8.6, 0.17, 6.4, i % 5 === 2 ? '#d9cdb5' : '#f2ead8', { at: [-11 + (R0() - 0.5) * 0.7, 9.8 + i * 0.24, (R0() - 0.5) * 0.6], rot: [0, (R0() - 0.5) * 0.22, 0], e: 0.24 })
     const tilt = -0.16
