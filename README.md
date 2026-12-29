@@ -1,6 +1,6 @@
 # tahaozcan.vercel.app
 
-Personal portfolio of **Taha Özcan**, software engineer working on systems, networking, cloud and automation.
+Personal portfolio of **Taha Özcan**, software engineer working on software, AI, cloud and automation.
 
 **Live:** https://tahaozcan.vercel.app
 

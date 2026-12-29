@@ -3,12 +3,12 @@
 export const profile = {
   name: 'Taha Özcan',
   role: 'Software Engineer',
-  focus: ['Systems', 'Networking', 'Cloud'],
+  focus: ['Software', 'AI', 'Cloud'],
   location: 'Istanbul',
   status: 'Open to software & AI roles',
   about:
-    'Software Engineering graduate working in enterprise IT operations. My focus is on systems, networking and cloud. I like using AI and automation in my work.',
-  rotating: ['systems', 'networking', 'cloud', 'automation'],
+    'Software Engineering graduate working in enterprise IT operations. My focus is on software, AI and cloud. I like automating repetitive work.',
+  rotating: ['software', 'AI', 'cloud', 'automation'],
 }
 
 export const links = [

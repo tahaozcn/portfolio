@@ -226,7 +226,7 @@ export default function App() {
         <Stop s0={0} side="hero" as="header">
           <h1 className={state === 'off' ? '' : 'in-scene'}>{profile.name}</h1>
           <p className="lede">
-            {profile.role} in {profile.location}, focused on systems, networking and cloud. I like things that fix themselves.
+            {profile.role} in {profile.location}, focused on software, AI and cloud. I like things that fix themselves.
           </p>
           <div className="row">
             <a className="btn btn--solid" href="#projects">See the projects</a>
